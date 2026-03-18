@@ -1,50 +1,166 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+<!--
+========================================
+版本变更影响报告 (Sync Impact Report)
+========================================
+版本变更: INITIAL → 1.0.0
+修改的原则: N/A (初始版本)
+新增章节:
+  - 核心原则 I: 高可用性与线程安全 (必须 - NON-NEGOTIABLE)
+  - 核心原则 II: 模块化与可扩展性
+  - 核心原则 III: 代码质量与文档完备性
+  - 技术约束
+  - 开发流程
+  - 治理规则
+
+移除章节: N/A (初始版本)
+
+模板更新状态:
+  ✅ .specify/templates/plan-template.md - 已验证兼容
+  ✅ .specify/templates/spec-template.md - 已验证兼容
+  ✅ .specify/templates/tasks-template.md - 已验证兼容
+
+待办事项:
+  - 无待办项 - 所有占位符已填充
+  - 项目初始化后需创建 CMakeLists.txt、README.md 等核心文件
+  - 建议在首次代码提交时验证本宪章的所有原则
+
+========================================
+-->
+
+# Thread Pool Library Constitution
+<!-- C++高性能线程池库项目宪章 -->
 
 ## Core Principles
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. 高可用性与线程安全 (必须 - NON-NEGOTIABLE)
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+**原则声明**: 所有代码必须保证线程安全、无数据竞争、无死锁，并具备异常安全保证。
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+**具体要求**:
+- **线程安全**: 所有公共接口必须是线程安全的，使用互斥锁、条件变量、原子操作等机制
+- **异常安全**: 提供至少基本异常安全保证(basic exception safety)，关键路径提供强异常安全保证(strong exception safety)
+- **资源管理**: 使用 RAII 模式管理所有资源（线程、锁、内存），防止资源泄漏
+- **优雅关闭**: 支持优雅关闭(graceful shutdown)，等待任务完成或取消正在执行的任务
+- **错误处理**: 提供明确的错误处理机制（返回错误码/异常/回调），不允许静默失败
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+**理由**: 线程池是并发编程的基础设施，任何线程安全问题都可能导致难以调试的并发bug、死锁或崩溃，严重影响使用者的应用稳定性。高可用性是本项目的首要目标。
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### II. 模块化与可扩展性
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+**原则声明**: 采用模块化设计，核心组件职责单一且可独立替换，支持多种扩展机制。
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+**具体要求**:
+- **核心抽象**:
+  - 任务队列(Task Queue): 可替换不同的队列实现(FIFO/优先级/窃取式)
+  - 线程管理(Thread Manager): 支持固定大小/动态调整线程数
+  - 任务调度器(Task Scheduler): 支持立即执行/延迟执行/周期执行
+  
+- **扩展点**:
+  - 自定义任务队列策略
+  - 自定义线程创建/销毁钩子
+  - 自定义任务执行前后的回调(日志、监控、追踪)
+  - 支持不同的任务返回类型(void/future/callback)
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+- **接口设计**:
+  - 使用模板和策略模式支持灵活配置
+  - 提供默认实现，满足80%的常见场景
+  - 核心接口与实现分离，方便单元测试和模拟
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+**理由**: 不同应用场景对线程池有不同需求(高吞吐/低延迟/优先级调度)，模块化设计使库既易用又能满足高级定制需求，避免"一刀切"的限制。
+
+### III. 代码质量与文档完备性
+
+**原则声明**: 每个函数、类、模块必须有详细的中文注释，代码必须通过静态分析和完整的测试覆盖。
+
+**具体要求**:
+- **注释标准**:
+  - 每个类必须有类级注释，说明: 用途、线程安全性、使用示例、注意事项
+  - 每个公共函数必须有函数级注释，说明: 功能、参数含义、返回值、异常、时间复杂度、是否线程安全
+  - 复杂算法必须有实现思路注释，帮助维护者理解设计决策
+  - 所有注释使用中文，确保国内开发者易于理解
+
+- **代码风格**:
+  - 遵循 Google C++ Style Guide 或项目统一风格指南
+  - 使用 clang-format 自动格式化
+  - 使用 clang-tidy 静态检查，零警告容忍
+
+- **测试要求**:
+  - 单元测试覆盖率 ≥ 85%
+  - 集成测试覆盖核心使用场景
+  - 压力测试验证高并发下的稳定性
+  - 使用 Google Test/Catch2 等主流测试框架
+
+- **文档要求**:
+  - README.md: 项目简介、快速开始、编译安装
+  - docs/api.md: 完整 API 文档
+  - docs/examples/: 典型使用案例代码
+  - docs/architecture.md: 架构设计说明
+
+**理由**: 高质量的代码和文档是项目可维护性的基础。详细的中文注释降低学习曲线，完善的测试保证重构安全性，充分的文档提升用户体验。
+
+## 技术约束
+
+**编程语言**: C++17 或更高版本  
+**标准库依赖**: 仅依赖 C++ 标准库(STL)，避免第三方依赖以保持轻量  
+**编译器支持**: GCC 7+, Clang 6+, MSVC 2019+  
+**目标平台**: Linux, Windows, macOS (跨平台)  
+
+**性能目标**:
+- 任务提交延迟: < 1μs (微秒)
+- 线程唤醒延迟: < 10μs
+- 支持至少 10,000 个并发任务排队
+- 内存开销: 每个线程 < 1MB
+
+**禁止事项**:
+- 禁止使用原始指针管理资源(必须用智能指针/RAII)
+- 禁止使用 `volatile` 进行同步(必须用 `std::atomic`)
+- 禁止忽略编译器警告
+- 禁止提交未经测试的代码
+
+## 开发流程
+
+**分支策略**:
+- `main`: 稳定发布分支，仅接受经过充分测试的合并
+- `develop`: 开发主分支，日常开发在此进行
+- `feature/xxx`: 功能开发分支，从 develop 分出，完成后合并回 develop
+
+**代码审查**:
+- 所有代码必须经过至少一人审查
+- 审查重点: 线程安全性、异常安全性、性能影响、测试覆盖、注释质量
+- 审查通过且 CI 全绿才能合并
+
+**持续集成**:
+- 自动运行所有单元测试和集成测试
+- 自动运行 clang-tidy 静态检查
+- 自动运行 ASAN(地址消毒器) 和 TSAN(线程消毒器) 检测内存错误和数据竞争
+- 自动生成测试覆盖率报告
+
+**版本控制**:
+- 使用语义化版本 MAJOR.MINOR.PATCH:
+  - MAJOR: 不兼容的 API 变更
+  - MINOR: 新增功能，向后兼容
+  - PATCH: Bug 修复，向后兼容
 
 ## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+**宪章权威**: 本宪章是项目的最高指导原则，所有代码、设计、流程必须符合宪章要求。
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**修订流程**:
+1. 提出修订提案，说明动机、影响范围、向后兼容性
+2. 在项目核心团队中讨论，达成共识
+3. 更新宪章版本号（遵循语义化版本规则）
+4. 更新相关模板、文档、工具链
+5. 记录修订历史和影响范围
+
+**合规性检查**:
+- 每次代码审查必须验证是否符合三大核心原则
+- 定期(每季度)进行宪章合规性审计
+- 发现违反原则的代码必须立即修复或提出例外申请
+
+**例外处理**:
+- 如果某个场景确实无法满足某原则，必须:
+  1. 在代码中明确标注 `// CONSTITUTION_EXCEPTION: 原因说明`
+  2. 在设计文档中记录例外理由和替代方案
+  3. 获得至少两名核心维护者批准
+
+**Version**: 1.0.0 | **Ratified**: 2026-03-18 | **Last Amended**: 2026-03-18
